@@ -820,8 +820,7 @@ static __declspec(naked) void jmp_get_custom_map_list_ids_by_map_name()
 /* DIGSITE map selection tab (LAN edition) */
 
 // The custom game map select screen has a DEFAULT tab (built-in levels from mainmenu.map) and a CUSTOM tab (map files
-// from the custom maps folder). Two more tabs come between them, EXCAVATED then DIGSITE (EXCAVATED is the DIGSITE map
-// files of k_excavated_list_order):
+// from the custom maps folder). A third tab, DIGSITE, comes between them:
 //  - built-in levels sorted after Tombstone move from DEFAULT to DIGSITE
 //  - the custom map files listed below move from CUSTOM to DIGSITE
 // DIGSITE reuses the CUSTOM list widget. Built-in levels in it are stored as an s_secure_map_id with a marker in place
@@ -1087,15 +1086,29 @@ struct s_digsite_list_entry
 
 static const s_digsite_list_entry k_digsite_list_order[] =
 {
+	{ false, L"anchor_point" },       // Anchor Point
+	{ false, L"artery" },             // Artery
 	{ false, L"backwoods" },          // Backwoods
+	{ false, L"cloud_city" },         // Cloud City
+	{ false, L"convergence" },        // Convergence
 	{ false, L"06_convergence" },     // 06 Convergence
+	{ false, L"convict" },            // Convict
+	{ false, L"timberland" },         // Deforestation
 	{ false, L"evergreen" },          // Evergreen
 	{ false, L"fourth_station" },     // Fourth Station
 	{ false, L"gauntlet" },           // Gauntlet
+	{ false, L"grotto" },             // Grotto
 	{ false, L"missile_beach" },      // Missile Beach
 	{ false, L"overboard" },          // Overboard
+	{ false, L"permafrost" },         // Permafrost
+	{ false, L"rodentia" },           // Rodentia
 	{ false, L"shaft" },              // Shaft
 	{ false, L"solitude" },           // Solitude
+	{ false, L"sunken_chamber" },     // Sunken Chamber
+	{ false, L"forerunner_sample" },  // Beach Battle
+	{ false, L"covenant_sample" },    // Covenant
+	{ false, L"human_sample" },       // Earth City
+	{ false, L"example" },            // Example
 	{ false, L"soccer" },             // Soccer Match
 	{ false, L"03_ascension" },       // Ascension 2003
 	{ false, L"03_burial_mounds" },   // Burial Mounds 2003
@@ -1113,25 +1126,6 @@ static const s_digsite_list_entry k_digsite_list_order[] =
 	{ false, L"m1_exploration" },     // M1 Exploration
 	{ false, L"alphamoon" },          // Alpha Moon
 	{ false, L"earthcity_e3" },       // E3 2003 Demo (campaign map)
-};
-
-// the EXCAVATED tab: these DIGSITE map files, in this order (listed there instead of under DIGSITE)
-static const s_digsite_list_entry k_excavated_list_order[] =
-{
-	{ false, L"anchor_point" },       // Anchor Point
-	{ false, L"artery" },             // Artery
-	{ false, L"forerunner_sample" },  // Beach Battle
-	{ false, L"cloud_city" },         // Cloud City
-	{ false, L"convergence" },        // Convergence
-	{ false, L"convict" },            // Convict
-	{ false, L"covenant_sample" },    // Covenant
-	{ false, L"timberland" },         // Deforestation
-	{ false, L"human_sample" },       // Earth City
-	{ false, L"example" },            // Example
-	{ false, L"grotto" },             // Grotto
-	{ false, L"permafrost" },         // Permafrost
-	{ false, L"rodentia" },           // Rodentia
-	{ false, L"sunken_chamber" },     // Sunken Chamber
 };
 
 // the DEFAULT list ends at this level (Tombstone), everything sorted after it is listed under DIGSITE
@@ -1160,7 +1154,6 @@ static const uint8 k_digsite_builtin_level_marker[8] = { 'D', 'I', 'G', 'S', 'I'
 enum e_map_select_tab
 {
 	_map_select_tab_standard,
-	_map_select_tab_excavated,
 	_map_select_tab_digsite,
 	_map_select_tab_custom,
 	k_map_select_tab_count
@@ -1501,24 +1494,10 @@ static void digsite_custom_maps_synchronize(c_map_manager* manager)
 	FindClose(find_handle);
 }
 
-static bool custom_map_file_is_excavated(const wchar_t* file_path)
-{
-	wchar_t name[MAX_PATH];
-	custom_map_file_get_name(file_path, name, NUMBEROF(name));
-	for (const s_digsite_list_entry& entry : k_excavated_list_order)
-	{
-		if (digsite_map_file_names_match(name, entry.name))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-// same as c_map_manager::get_custom_map_list_ids, but only the maps that belong to the CUSTOM, DIGSITE or EXCAVATED tab
+// same as c_map_manager::get_custom_map_list_ids, but only the maps that belong to the CUSTOM or DIGSITE tab
 static uint32 custom_map_list_get_ids_for_tab(s_secure_map_id* out_ids, uint32 out_ids_count, e_map_select_tab tab, std::wstring* out_file_names = nullptr)
 {
-	const bool digsite = (tab == _map_select_tab_digsite || tab == _map_select_tab_excavated);
+	const bool digsite = (tab == _map_select_tab_digsite);
 	c_map_manager* manager = map_manager_get();
 	c_critical_section_scope lock(manager->m_lock);
 
@@ -1526,11 +1505,9 @@ static uint32 custom_map_list_get_ids_for_tab(s_secure_map_id* out_ids, uint32 o
 	for (uint16 i = 0; i < manager->m_map_count; i++)
 	{
 		const s_custom_map_entry* entry = &manager->m_new_custom_map_entry_list_buffer[i];
-		// CUSTOM: everything except DIGSITE map files; DIGSITE and EXCAVATED: DIGSITE map files from the digsite_maps
-		// folder only, those of k_excavated_list_order on EXCAVATED
+		// CUSTOM: everything except DIGSITE map files, DIGSITE: DIGSITE map files from the digsite_maps folder only
 		const bool include = (digsite
 			? custom_map_entry_is_game_maps_folder_digsite(entry)
-				&& custom_map_file_is_excavated(entry->file_path) == (tab == _map_select_tab_excavated)
 			: !custom_map_file_is_digsite(entry->file_path));
 		if (!include)
 		{
@@ -1625,7 +1602,7 @@ struct s_digsite_list_candidate
 	bool added;
 };
 
-// entries of the DIGSITE tab, in the k_digsite_list_order order, or of the EXCAVATED tab, in the k_excavated_list_order order
+// entries of the DIGSITE tab, in the k_digsite_list_order order
 static void digsite_list_get_ids(std::vector<s_secure_map_id>& out_ids, e_map_select_tab tab)
 {
 	std::vector<s_digsite_list_candidate> candidates;
@@ -1657,11 +1634,8 @@ static void digsite_list_get_ids(std::vector<s_secure_map_id>& out_ids, e_map_se
 		candidates.insert(candidates.end(), custom_candidates.begin(), custom_candidates.end());
 	}
 
-	const s_digsite_list_entry* order = (tab == _map_select_tab_excavated ? k_excavated_list_order : k_digsite_list_order);
-	const size_t order_count = (tab == _map_select_tab_excavated ? NUMBEROF(k_excavated_list_order) : NUMBEROF(k_digsite_list_order));
-	for (size_t order_index = 0; order_index < order_count; order_index++)
+	for (const s_digsite_list_entry& entry : k_digsite_list_order)
 	{
-		const s_digsite_list_entry& entry = order[order_index];
 		for (s_digsite_list_candidate& candidate : candidates)
 		{
 			if (!candidate.added
@@ -1685,10 +1659,10 @@ static void digsite_list_get_ids(std::vector<s_secure_map_id>& out_ids, e_map_se
 	}
 }
 
-// fills the CUSTOM list widget's data with the entries of the CUSTOM, DIGSITE or EXCAVATED tab
+// fills the CUSTOM list widget's data with the entries of the CUSTOM tab or the DIGSITE tab
 static void custom_game_custom_map_list_populate(data_array* data, e_map_select_tab tab)
 {
-	const bool digsite = (tab == _map_select_tab_digsite || tab == _map_select_tab_excavated);
+	const bool digsite = (tab == _map_select_tab_digsite);
 	if (data == nullptr)
 	{
 		return;
@@ -1777,8 +1751,8 @@ static void* __fastcall c_custom_game_map_list__constructor_hook(void* list, voi
 	return result;
 }
 
-// c_screen_custom_game_map_select::handle_event: tabs go STANDARD (DEFAULT) -> EXCAVATED -> DIGSITE -> CUSTOM and wrap
-// around both ways; the game's own tab index stays 0 (DEFAULT list) or 1 (CUSTOM list widget, used by the other three)
+// c_screen_custom_game_map_select::handle_event: tabs go STANDARD (DEFAULT) -> DIGSITE -> CUSTOM and wrap around both
+// ways; the game's own tab index stays 0 (DEFAULT list) or 1 (CUSTOM list widget, used by the other two)
 static bool __fastcall c_screen_custom_game_map_select__handle_event(void* screen, void* edx, int32* event_record)
 {
 	const int32 event_type = *event_record;
@@ -1806,7 +1780,7 @@ static bool __fastcall c_screen_custom_game_map_select__handle_event(void* scree
 	return INVOKE_TYPE(0x25A4C0, 0x0, bool(__thiscall*)(void*, int32*), screen, event_record);
 }
 
-// c_screen_custom_game_map_select::update: header reads EXCAVATED or DIGSITE on those tabs (CUSTOM keeps the game's)
+// c_screen_custom_game_map_select::update: header reads DIGSITE on that tab (CUSTOM keeps the game's)
 static void __fastcall c_screen_custom_game_map_select__update(void* screen, void* edx)
 {
 	INVOKE_TYPE(0x25A65D, 0x0, void(__thiscall*)(void*), screen);
@@ -1817,8 +1791,7 @@ static void __fastcall c_screen_custom_game_map_select__update(void* screen, voi
 		void* header_text = INVOKE_TYPE(0x211973, 0x0, void*(__thiscall*)(void*, int32), screen, k_map_select_header_text_widget_index);
 		if (header_text != nullptr)
 		{
-			INVOKE_TYPE(0x21BAA9, 0x0, void(__thiscall*)(void*, const wchar_t*), header_text,
-				g_map_select_list_tab == _map_select_tab_excavated ? L"EXCAVATED" : L"DIGSITE");
+			INVOKE_TYPE(0x21BAA9, 0x0, void(__thiscall*)(void*, const wchar_t*), header_text, L"DIGSITE");
 		}
 	}
 }
