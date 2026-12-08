@@ -1096,10 +1096,6 @@ static const s_digsite_list_entry k_digsite_list_order[] =
 	{ false, L"overboard" },          // Overboard
 	{ false, L"shaft" },              // Shaft
 	{ false, L"solitude" },           // Solitude
-	{ false, L"forerunner_sample" },  // Beach Battle
-	{ false, L"covenant_sample" },    // Covenant
-	{ false, L"human_sample" },       // Earth City
-	{ false, L"example" },            // Example
 	{ false, L"soccer" },             // Soccer Match
 	{ false, L"03_ascension" },       // Ascension 2003
 	{ false, L"03_burial_mounds" },   // Burial Mounds 2003
@@ -1124,10 +1120,14 @@ static const s_digsite_list_entry k_excavated_list_order[] =
 {
 	{ false, L"anchor_point" },       // Anchor Point
 	{ false, L"artery" },             // Artery
+	{ false, L"forerunner_sample" },  // Beach Battle
 	{ false, L"cloud_city" },         // Cloud City
 	{ false, L"convergence" },        // Convergence
 	{ false, L"convict" },            // Convict
+	{ false, L"covenant_sample" },    // Covenant
 	{ false, L"timberland" },         // Deforestation
+	{ false, L"human_sample" },       // Earth City
+	{ false, L"example" },            // Example
 	{ false, L"grotto" },             // Grotto
 	{ false, L"permafrost" },         // Permafrost
 	{ false, L"rodentia" },           // Rodentia
@@ -1782,13 +1782,14 @@ static void* __fastcall c_custom_game_map_list__constructor_hook(void* list, voi
 static bool __fastcall c_screen_custom_game_map_select__handle_event(void* screen, void* edx, int32* event_record)
 {
 	const int32 event_type = *event_record;
-	if (event_type == 2 || event_type == 4)
+	if (event_type == _user_interface_event_type_tab_left || event_type == _user_interface_event_type_tab_right)
 	{
 		uint8* screen_data = (uint8*)screen;
 		int32* game_tab = (int32*)(screen_data + k_map_select_tab_index_offset);
 
 		int32 tab = (*game_tab == 0 ? _map_select_tab_standard : g_map_select_list_tab);
-		tab = (event_type == 2 ? (tab + 1) % k_map_select_tab_count : (tab + k_map_select_tab_count - 1) % k_map_select_tab_count);
+		// right: on to the next tab, left: back to the one before
+		tab = (event_type == _user_interface_event_type_tab_right ? (tab + 1) % k_map_select_tab_count : (tab + k_map_select_tab_count - 1) % k_map_select_tab_count);
 
 		if (tab != _map_select_tab_standard && tab != g_map_select_list_tab)
 		{
