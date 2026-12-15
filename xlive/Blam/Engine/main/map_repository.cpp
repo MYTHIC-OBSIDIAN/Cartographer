@@ -838,6 +838,7 @@ static const wchar_t* const k_digsite_custom_map_files[] =
 	L"03_waterworks",
 	L"artery",
 	L"cloud_city",
+	L"e3_zanzibar",
 	L"earth_ark",
 	L"evergreen",
 	L"fourth_station",
@@ -917,6 +918,8 @@ static const s_digsite_custom_map_preview k_digsite_custom_map_previews[] =
 	// extra pictures 14 and 15: screenshots of the maps
 	{ L"backwoods",        "ui\\code_global_bitmaps\\multiplayer49", 20 },
 	{ L"06_convergence",   "ui\\code_global_bitmaps\\multiplayer49", 21 },
+	// extra picture 16: the E3 2004 screenshot of Zanzibar
+	{ L"e3_zanzibar",      "ui\\code_global_bitmaps\\multiplayer49", 22 },
 };
 
 // names and descriptions of DIGSITE map files, shown in place of the map file's own (nullptr keeps the map's own)
@@ -1117,6 +1120,7 @@ static const s_digsite_list_entry k_digsite_list_order[] =
 	{ false, L"03_lockout" },         // Lockout 2003
 	{ false, L"03_midship" },         // Midship 2003
 	{ false, L"03_waterworks" },      // Waterworks 2003
+	{ false, L"e3_zanzibar" },        // E3 2004
 	{ false, L"earth_ark" },          // Earth Ark
 	{ false, L"bloodgulch_test" },    // Coagulation Test
 	{ false, L"arcology" },           // Arcology
